@@ -13,6 +13,15 @@ namespace actuator {
 namespace {
 struct Packet { uint8_t bytes[kRadioPacketSize]; };
 QueueHandle_t rxQueue = nullptr;
+uint16_t txSeq = 0;
+// Ghi trong callback Wi-Fi, doc trong comm task. 32 bit doc/ghi nguyen tu tren C3.
+volatile uint32_t txFailures = 0;
+uint32_t reportedFailures = 0;
+
+// Wi-Fi task context: chi dem, khong Serial.
+void onSent(const uint8_t*, esp_now_send_status_t status) {
+    if (status != ESP_NOW_SEND_SUCCESS) txFailures = txFailures + 1;
+}
 
 // Arduino-ESP32 2.0.17 callback signature. Wi-Fi task context, not an ISR.
 void onReceive(const uint8_t* mac, const uint8_t* data, int length) {
@@ -46,11 +55,19 @@ bool beginRadio() {
         Serial.println("RADIO ERROR: initialization failed; local controls remain available");
         return false;
     }
-    if (esp_now_register_recv_cb(onReceive) != ESP_OK) {
+    // Central phai la peer thi moi gui ActuatorStatus unicast duoc.
+    esp_now_peer_info_t peer{};
+    memcpy(peer.peer_addr, config::kCentralMac, sizeof(peer.peer_addr));
+    peer.channel = config::kWifiChannel;
+    peer.ifidx = WIFI_IF_STA;
+    peer.encrypt = false;
+    if (esp_now_register_recv_cb(onReceive) != ESP_OK ||
+        esp_now_register_send_cb(onSent) != ESP_OK ||
+        esp_now_add_peer(&peer) != ESP_OK) {
         esp_now_deinit();
         vQueueDelete(rxQueue);
         rxQueue = nullptr;
-        Serial.println("RADIO ERROR: callback registration failed");
+        Serial.println("RADIO ERROR: callback/peer registration failed");
         return false;
     }
     Serial.printf("RADIO READY mac=%s node=%u channel=%u\n",
@@ -68,5 +85,18 @@ bool receiveRadioCommand(Command& command) {
             return true;
     }
     return false;
+}
+
+bool sendRadioStatus(const State& state) {
+    if (!rxQueue) return false;
+    const uint32_t failures = txFailures;
+    if (failures != reportedFailures) {
+        Serial.printf("RADIO WARN: %lu status packet(s) not acknowledged by central\n",
+                      static_cast<unsigned long>(failures - reportedFailures));
+        reportedFailures = failures;
+    }
+    uint8_t packet[fireproto::kActuatorStatusSize];
+    const size_t size = encodeRadioStatus(packet, config::kNodeId, ++txSeq, state);
+    return esp_now_send(config::kCentralMac, packet, size) == ESP_OK;
 }
 }  // namespace actuator

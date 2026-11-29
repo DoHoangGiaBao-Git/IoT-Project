@@ -1,32 +1,43 @@
-# IoT Project — Actuator node
+# IoT Project — Hệ thống báo cháy ESP32-C3
 
-Branch `actuator_node`: firmware PlatformIO cho **ESP32-C3-DevKitM-1**, dùng **FreeRTOS** và **SG90** để điều khiển van nước mô hình, cửa thoát hiểm, cửa sổ, còi và LED.
+Mỗi node là **một project PlatformIO riêng trong thư mục riêng**, nên các nhánh không sửa chung file và merge vào `main` không bị conflict.
 
-## Cấu trúc
-
-- `platformio.ini`: cấu hình build ESP32-C3.
-- `actuator-node/src/`: entry `main.cpp`, các task FreeRTOS và adapter ESP-NOW.
-- `actuator-node/include/`: cấu hình GPIO, logic, driver servo và giao thức.
-- `tests/`: runner kiểm tra logic trên host.
-
-Xem [hướng dẫn actuator](actuator-node/README.md) để đấu nối, chỉnh hành trình SG90, cấu hình central và thử nghiệm.
-
-## Build và nạp
-
-Mở thư mục chứa `platformio.ini` trong VS Code với PlatformIO, hoặc chạy:
-
-```sh
-pio run -e actuator_c3
-pio run -e actuator_c3 --target upload
-pio device monitor -e actuator_c3
+```text
+IoT-Project/
+├── common/
+│   └── fire_protocol.h   # Định dạng gói ESP-NOW dùng chung cho mọi node
+├── actuator-node/        # Branch actuator_node: SG90 van/cửa/cửa sổ, còi, LED
+│   ├── platformio.ini
+│   ├── src/  include/  tests/
+├── sensor-node/          # Branch sensor_node: DHT11 + MQ2, gửi báo cáo về central
+│   ├── platformio.ini
+│   └── src/  include/
+└── central-node/         # Branch central_node
 ```
 
-Build bản self-test không khởi tạo PWM/radio:
+## Build một node
+
+Mở **thư mục của node** (ví dụ `actuator-node/`) trong VS Code với PlatformIO, hoặc chạy từ thư mục đó:
 
 ```sh
-pio run -e actuator_c3_selftest
+cd actuator-node
+pio run
+pio run --target upload
+pio device monitor
 ```
 
-Mặc định radio tắt khi chưa cấu hình MAC central. Có thể thử qua Serial 115200 bằng `ALARM`, `RESET`, `STATUS`. Cấp nguồn 5 V riêng phù hợp cho SG90, nối chung GND với ESP32.
+Các node include `common/` qua `build_flags = -I../common`, nên giữ nguyên vị trí thư mục `common/` ở gốc repo.
 
-Code central được quản lý trên branch `central_node`, không thuộc bản build actuator. Chưa xác minh firmware trên phần cứng thực tế.
+## ESP-NOW
+
+Xem chú thích đầu file [common/fire_protocol.h](common/fire_protocol.h). Tóm tắt:
+
+| Gói | Chiều | Kích thước |
+| --- | --- | --- |
+| Command (ALARM/RESET/STATUS) | Central → Actuator | 8 byte |
+| ActuatorStatus | Actuator → Central | 10 byte |
+| SensorReport | Sensor → Central | 14 byte |
+
+Mọi node phải cùng kênh Wi-Fi với central (`kWifiChannel`) và cấu hình MAC station của central (`kCentralMac`).
+
+Chi tiết từng node: [actuator-node/README.md](actuator-node/README.md).

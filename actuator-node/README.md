@@ -19,14 +19,16 @@ actuator-node/
 │   ├── outputs.h           # Driver SG90, relay tùy chọn, còi/LED
 │   ├── protocol.h          # Parser Serial
 │   ├── radio.h             # API radio
-│   ├── radio_protocol.h    # Định dạng gói ESP-NOW
+│   ├── radio_protocol.h    # Ánh xạ gói ESP-NOW chung (common/fire_protocol.h) sang State/Command
 │   └── self_test.h         # Kiểm tra logic dùng chung host/board
+├── tests/logic_test.cpp    # Runner self-test trên máy tính
+├── platformio.ini
 └── README.md
 ```
 
 Đây là project PlatformIO dùng Arduino framework, nên vẫn có `setup()`/`loop()` trong `src/main.cpp`, không cần file `.ino` hay wrapper. Cấu trúc tương tự branch sensor: entry/task trong `src/`, cấu hình và module tái sử dụng trong `include/`. Logic và tính chuyển động độc lập Arduino/FreeRTOS để dễ kiểm tra.
 
-`platformio.ini` đặt ở gốc repository, cấu hình `src_dir = actuator-node/src` và `include_dir = actuator-node/include`. Mở cả thư mục repository trong PlatformIO. Chỉ mã actuator được build; thư mục central-node không bị biên dịch cùng.
+`platformio.ini` nằm trong `actuator-node/`. Mở thư mục `actuator-node/` trong PlatformIO. Header giao thức chung được lấy từ `../common` qua `build_flags`.
 
 ## FreeRTOS và trạng thái
 
@@ -77,7 +79,7 @@ Chuyển pin cần **power mux/UPS tự chuyển nguồn** cho cả MCU và tả
 
 ## Build và Serial
 
-Từ gốc repo:
+Từ thư mục `actuator-node/`:
 
 ```sh
 pio run -e actuator_c3
@@ -106,16 +108,18 @@ Gói đúng 8 byte, central gửi unicast đến station MAC actuator (in RADIO 
 | 6 | 1 ALARM / 2 RESET / 3 STATUS |
 | 7 | Reserved 0 |
 
-ALARM node 1: `46 41 01 01 01 00 01 00`. Có thể tái sử dụng radio_protocol.h ở central; không truyền thẳng struct C++.
+ALARM node 1: `46 41 01 01 01 00 01 00`. Central dùng `fireproto::encodeCommand()` trong `common/fire_protocol.h`; không truyền thẳng struct C++.
 
-Adapter v1 **chưa có ACK ứng dụng, phản hồi radio, sequence chống lặp/đảo thứ tự, mã hóa hoặc xác thực mật mã**. Lọc MAC không phải bảo mật. STATUS từ radio chỉ in Serial actuator. Queue đầy có thể mất gói; central chưa xác nhận được thực thi và không nên retry RESET cũ sau ALARM mới. Branch central hiện chỉ có helper ThingsBoard, cần viết phần gửi tương thích. Chưa thử liên node trên board thật.
+**Phản hồi về central:** actuator thêm central làm peer và gửi gói `ActuatorStatus` 10 byte (`46 41 01 02 <node LE> <flags> 00 <seq LE>`; flags bit0 = alarm, bit1 = mất điện) mỗi khi trạng thái đổi, sau mỗi lệnh ALARM/RESET/STATUS và heartbeat 5 giây. Central dùng `fireproto::decodeActuatorStatus()` để biết lệnh đã được thực hiện chưa; không nhận được heartbeat quá ~15 giây nghĩa là mất liên lạc. Gửi không thành công (central không ACK tầng MAC) được đếm và in `RADIO WARN`.
+
+Giao thức v1 **chưa có mã hóa hoặc xác thực mật mã**; lọc MAC không phải bảo mật. Lệnh Command chưa có sequence nên central không nên retry RESET cũ sau ALARM mới. Chưa thử liên node trên board thật.
 
 ## Kiểm tra
 
 Host có C++11 compiler:
 
 ```sh
-g++ -std=c++11 -Wall -Wextra -Werror tests/logic_test.cpp -o .pio/host-tests/logic_test
+g++ -std=c++11 -Wall -Wextra -Werror -I../common tests/logic_test.cpp -o .pio/host-tests/logic_test
 .pio/host-tests/logic_test
 ```
 

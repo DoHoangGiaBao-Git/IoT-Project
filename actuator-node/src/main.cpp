@@ -64,6 +64,8 @@ void communicationTask(void*) {
         for (unsigned n = 0; n < 32; ++n) {
             Report message{};
             if (xQueueReceive(reportQueue, &message, 0) != pdTRUE) break;
+            // Moi bao cao (thay doi, ket qua lenh, heartbeat 5 s) cung duoc gui ve central.
+            sendRadioStatus(message.state);
             switch (message.kind) {
                 case ReportKind::Status: printStatus(message.state); break;
                 case ReportKind::AlarmAccepted: Serial.println("OK ALARM"); break;

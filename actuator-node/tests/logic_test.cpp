@@ -1,5 +1,5 @@
 #include <cstdio>
-#include "../actuator-node/include/self_test.h"
+#include "../include/self_test.h"
 
 int main() {
     unsigned passed = 0, failed = 0;

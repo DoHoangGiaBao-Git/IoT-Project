@@ -6,4 +6,6 @@ namespace actuator {
 bool beginRadio();
 // Communication task only. No Serial, state mutation, or PWM in Wi-Fi callback.
 bool receiveRadioCommand(Command& command);
+// Communication task only. Gui ActuatorStatus ve central; false = radio tat hoac gui loi.
+bool sendRadioStatus(const State& state);
 }  // namespace actuator

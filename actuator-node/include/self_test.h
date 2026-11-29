@@ -97,6 +97,21 @@ void checkLogic(Check check) {
     packet[2] = 1;
     packet[7] = 1;
     check(!decodeRadioCommand(packet, sizeof(packet), 0x1234, command), "reserved radio byte rejected");
+
+    State reported;
+    reported.alarm = true;
+    reported.powerFailed = true;
+    uint8_t out[fireproto::kMaxPacketSize]{};
+    fireproto::ActuatorStatus status;
+    const size_t size = encodeRadioStatus(out, 0x1234, 0xBEEF, reported);
+    check(size == fireproto::kActuatorStatusSize &&
+          fireproto::decodeActuatorStatus(out, size, status) && status.nodeId == 0x1234 &&
+          status.seq == 0xBEEF &&
+          status.flags == (fireproto::flag::kAlarm | fireproto::flag::kPowerFailed),
+          "status packet round trip");
+    check(!decodeRadioCommand(out, size, 0x1234, command), "status packet is not a command");
+    check(fireproto::seqNewer(0x0001, 0xFFFF) && !fireproto::seqNewer(0xFFFF, 0x0001),
+          "sequence rollover");
 }
 
 #ifdef ARDUINO
