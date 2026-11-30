@@ -17,17 +17,11 @@ static QueueHandle_t readingsQueue;  // sensorTask -> alarmTask
 static QueueHandle_t radioQueue;     // alarmTask -> radioTask
 
 static void setBuzzer(bool active) {
-#ifdef WOKWI_SIMULATION
-    // Wokwi dung piezo thu dong; phan cung that van dung buzzer chu dong.
+    // Coi thu dong (KY-006 tren mach that, piezo tren Wokwi): can xung PWM, muc HIGH co dinh khong keu.
     static bool previous = false;
-    if (active != previous) {
-        if (active) tone(Config::BUZZER_PIN, 2000);
-        else noTone(Config::BUZZER_PIN);
-        previous = active;
-    }
-#else
-    digitalWrite(Config::BUZZER_PIN, active);
-#endif
+    if (active == previous) return;
+    ledcWrite(Config::BUZZER_CHANNEL, active ? (1u << (Config::BUZZER_RESOLUTION - 1)) : 0);
+    previous = active;
 }
 
 static void writeOptional(int pin, bool active) {
@@ -123,9 +117,10 @@ static void startupFailure() {
 void setup() {
     Serial.begin(115200);
     pinMode(Config::LED_PIN, OUTPUT);
-    pinMode(Config::BUZZER_PIN, OUTPUT);
     digitalWrite(Config::LED_PIN, LOW);
-    digitalWrite(Config::BUZZER_PIN, LOW);
+    ledcSetup(Config::BUZZER_CHANNEL, Config::BUZZER_HZ, Config::BUZZER_RESOLUTION);
+    ledcAttachPin(Config::BUZZER_PIN, Config::BUZZER_CHANNEL);
+    ledcWrite(Config::BUZZER_CHANNEL, 0);
     if (Config::BATTERY_SELECT_PIN >= 0) {
         digitalWrite(Config::BATTERY_SELECT_PIN, LOW);
         pinMode(Config::BATTERY_SELECT_PIN, OUTPUT);

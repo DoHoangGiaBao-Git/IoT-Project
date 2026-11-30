@@ -15,7 +15,8 @@ void setup() {
     delay(1500);
     pinMode(Config::MQ2_PIN, INPUT);
     pinMode(Config::LED_PIN, OUTPUT);
-    pinMode(Config::BUZZER_PIN, OUTPUT);
+    ledcSetup(Config::BUZZER_CHANNEL, Config::BUZZER_HZ, Config::BUZZER_RESOLUTION);
+    ledcAttachPin(Config::BUZZER_PIN, Config::BUZZER_CHANNEL);
     dht.begin();
     Serial.println();
     Serial.println("=== DIAG sensor node: DHT11 + MQ2 DO ===");
@@ -24,11 +25,11 @@ void setup() {
 }
 
 void loop() {
-    // 0) Thu LED va coi: luan phien HIGH / LOW moi vong (2 giay).
+    // 0) Thu LED va coi thu dong: luan phien bat / tat moi vong (2 giay).
     static bool outputsHigh = false;
     outputsHigh = !outputsHigh;
     digitalWrite(Config::LED_PIN, outputsHigh ? HIGH : LOW);
-    digitalWrite(Config::BUZZER_PIN, outputsHigh ? HIGH : LOW);
+    ledcWrite(Config::BUZZER_CHANNEL, outputsHigh ? (1u << (Config::BUZZER_RESOLUTION - 1)) : 0);
 
     // 1) Muc nghi cua chan DATA: module DHT11 3 chan co dien tro keo len,
     //    nen khi da cap nguon va noi dung, chan nay phai la HIGH.

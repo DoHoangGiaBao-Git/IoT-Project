@@ -11,7 +11,7 @@ constexpr bool MQ2_DIGITAL = true;
 constexpr int MQ2_PIN = 0;
 constexpr int POWER_FAIL_PIN = 3;  // LOW = mat dien luoi; INPUT_PULLUP.
 constexpr int DHT_PIN = 4;
-constexpr int BUZZER_PIN = 7;      // Buzzer chu dong, HIGH = keu.
+constexpr int BUZZER_PIN = 7;      // Coi thu dong KY-006 (chan S). Phat xung PWM qua LEDC.
 constexpr int LED_PIN = 10;        // Qua dien tro 220-330 ohm xuong GND.
 // -1 = chua lap. Mach chuyen nguon (UPS/power mux) phai tu chuyen sang pin.
 constexpr int BATTERY_SELECT_PIN = -1;
@@ -22,11 +22,15 @@ constexpr uint32_t MQ2_WARMUP_MS = 60000;  // Cho on dinh sau khi bat nguon.
 constexpr uint32_t FAULT_BLINK_MS = 500;
 constexpr uint32_t ALARM_PERIOD_MS = 50;   // Chu ky task alarm khi khong co mau moi.
 constexpr uint32_t DEBOUNCE_MS = 200;      // Loc nhieu chan mat dien.
+// KY-006 kieu to nhat quanh 2-2.5 kHz. LEDC kenh 0 (sensor khong dung servo).
+constexpr uint32_t BUZZER_HZ = 2000;
+constexpr uint8_t BUZZER_CHANNEL = 0;
+constexpr uint8_t BUZZER_RESOLUTION = 10;  // Duty 512/1024 = 50%.
 
 // Nguong demo, can hieu chinh tren phan cung thuc te.
 // DHT11 chi do toi 50 C nen nguong phai thap hon 50.
-constexpr float TEMP_ON_C = 45.0f;
-constexpr float TEMP_OFF_C = 40.0f;
+constexpr float TEMP_ON_C = 40.0f;
+constexpr float TEMP_OFF_C = 39.0f;
 // Chi dung khi MQ2_DIGITAL = false. ADC raw 0..4095, KHONG phai ppm.
 constexpr uint16_t SMOKE_ON = 2000;
 constexpr uint16_t SMOKE_OFF = 1700;

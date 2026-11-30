@@ -19,7 +19,7 @@ Ba task trao đổi bằng queue 1 phần tử (`xQueueOverwrite`), luôn giữ 
 | MQ2 DO | 0 | Mặc định đọc digital: LOW = có gas. **DO ra gần 5 V lúc bình thường: phải hạ áp** (xem dưới) |
 | Mất điện | 3 | LOW = mất điện lưới, INPUT_PULLUP. Thử bằng công tắc xuống GND |
 | DHT11 DATA | 4 | Điện trở kéo lên 10 kΩ lên 3V3 nếu module không có sẵn |
-| Buzzer chủ động | 7 | HIGH = kêu |
+| Còi thụ động KY-006 | 7 | Chân S. Phát PWM 2 kHz qua LEDC kênh 0 (`BUZZER_HZ`); chân giữa (+) vào 3V3, chân − vào GND |
 | LED cảnh báo | 10 | Qua điện trở 220–330 Ω xuống GND |
 | Chọn pin | -1 | Chưa lắp. Cần mạch UPS/power mux tự chuyển nguồn |
 

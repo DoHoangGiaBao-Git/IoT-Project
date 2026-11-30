@@ -84,7 +84,7 @@
   <tr><td>DHT11 (module 3 chân)</td><td>1</td><td>—</td><td>Loại trần 4 chân thì thêm 1 điện trở 10kΩ</td></tr>
   <tr><td>MQ2 (module)</td><td>1</td><td>—</td><td></td></tr>
   <tr><td>Điện trở 10kΩ</td><td>2–3</td><td>—</td><td>Hạ áp chân DO của MQ2 (bắt buộc)</td></tr>
-  <tr><td>Còi chủ động (active buzzer, module 3 chân)</td><td>1</td><td>1</td><td>Cấp điện là kêu</td></tr>
+  <tr><td>Còi thụ động KY-006 (passive buzzer, module 3 chân)</td><td>1</td><td>1</td><td>Phải phát xung PWM (~2 kHz) mới kêu, cấp HIGH cố định thì im</td></tr>
   <tr><td>LED đỏ + điện trở 220Ω</td><td>1 + 1</td><td>1 + 1</td><td></td></tr>
   <tr><td>Servo SG90</td><td>—</td><td>1</td><td>Cửa thoát hiểm</td></tr>
   <tr><td>Tụ hoá 1000µF 16V</td><td>—</td><td>1</td><td>Chống sụt áp khi servo quay</td></tr>
@@ -211,8 +211,8 @@
   <tr><td>GND</td><td class="pin"><span class="tag tg">GND</span></td></tr>
   <tr><td>DO</td><td class="pin">GPIO0, kèm 2 điện trở 10kΩ nối tiếp từ GPIO0 xuống GND</td></tr>
   <tr><td>AO</td><td>Không dùng</td></tr>
-  <tr><td rowspan="3">Còi chủ động (module 3 chân)</td><td>VCC</td><td class="pin"><span class="tag t33">3V3</span> của ESP32</td></tr>
-  <tr><td>I/O (SIG)</td><td class="pin">GPIO7</td></tr>
+  <tr><td rowspan="3">Còi thụ động KY-006</td><td>Chân giữa (+)</td><td class="pin"><span class="tag t33">3V3</span> của ESP32 (nhiều module KY-006 để trống chân này, nối vẫn không sao)</td></tr>
+  <tr><td>S (tín hiệu)</td><td class="pin">GPIO7</td></tr>
   <tr><td>GND</td><td class="pin"><span class="tag tg">GND</span></td></tr>
   <tr><td rowspan="2">LED đỏ</td><td>Chân dài (+)</td><td class="pin">Điện trở 220Ω, rồi tới GPIO10</td></tr>
   <tr><td>Chân ngắn (−)</td><td class="pin"><span class="tag tg">GND</span></td></tr>
@@ -300,11 +300,11 @@
 
     <!-- Buzzer -->
     <rect x="640" y="140" width="170" height="80" rx="8" fill="#fff" stroke="#555" stroke-width="2"/>
-    <text x="725" y="178" text-anchor="middle" font-weight="700" font-size="15">Còi chủ động</text>
-    <text x="725" y="196" text-anchor="middle" font-size="11" fill="#5b6475">(module 3 chân)</text>
-    <text x="648" y="174" font-size="11">I/O</text>
-    <text x="700" y="156" text-anchor="middle" font-size="11">VCC</text>
-    <text x="760" y="214" text-anchor="middle" font-size="11">GND</text>
+    <text x="725" y="178" text-anchor="middle" font-weight="700" font-size="15">Còi thụ động</text>
+    <text x="725" y="196" text-anchor="middle" font-size="11" fill="#5b6475">(KY-006)</text>
+    <text x="648" y="174" font-size="11">S</text>
+    <text x="700" y="156" text-anchor="middle" font-size="11">+</text>
+    <text x="760" y="214" text-anchor="middle" font-size="11">−</text>
     <line x1="540" y1="180" x2="640" y2="180" stroke="#2e7d32" stroke-width="3"/>
     <line x1="700" y1="140" x2="700" y2="122" stroke="#e67e00" stroke-width="3"/>
     <rect x="660" y="98" width="80" height="24" rx="5" fill="#e67e00"/>
@@ -361,7 +361,7 @@
 </div>
 <div class="box note">
   <strong>Lưu ý</strong>
-  DHT11 trần loại 4 chân (không có module) thì thêm điện trở 10kΩ nối giữa DATA và 3V3 · Còi trần 2 chân (không phải module) thì chân + vào GPIO7, chân − vào GND · MQ2 cần làm nóng khoảng 60 giây sau khi cấp điện, trong lúc đó LED nhấp nháy là bình thường.
+  DHT11 trần loại 4 chân (không có module) thì thêm điện trở 10kΩ nối giữa DATA và 3V3 · Còi KY-006 là còi thụ động: code phát xung 2 kHz trên GPIO7, nên đo bằng đồng hồ chỉ thấy khoảng 1.6V chứ không phải 3.3V, đó là bình thường · MQ2 cần làm nóng khoảng 60 giây sau khi cấp điện, trong lúc đó LED nhấp nháy là bình thường.
 </div>
 
 <!-- ============================================================ -->
@@ -372,8 +372,8 @@
   <tr><td rowspan="3">SG90 cửa thoát hiểm</td><td>Dây <strong>cam</strong> (tín hiệu)</td><td class="pin">GPIO5</td></tr>
   <tr><td>Dây <strong>đỏ</strong> (+)</td><td class="pin"><span class="tag t5">5V</span> thanh + breadboard (từ buck)</td></tr>
   <tr><td>Dây <strong>nâu</strong> (−)</td><td class="pin"><span class="tag tg">GND</span></td></tr>
-  <tr><td rowspan="3">Còi chủ động (module 3 chân)</td><td>VCC</td><td class="pin"><span class="tag t33">3V3</span> của ESP32</td></tr>
-  <tr><td>I/O (SIG)</td><td class="pin">GPIO7</td></tr>
+  <tr><td rowspan="3">Còi thụ động KY-006</td><td>Chân giữa (+)</td><td class="pin"><span class="tag t33">3V3</span> của ESP32 (nhiều module KY-006 để trống chân này, nối vẫn không sao)</td></tr>
+  <tr><td>S (tín hiệu)</td><td class="pin">GPIO7</td></tr>
   <tr><td>GND</td><td class="pin"><span class="tag tg">GND</span></td></tr>
   <tr><td rowspan="2">LED đỏ</td><td>Chân dài (+)</td><td class="pin">Điện trở 220Ω, rồi tới GPIO10</td></tr>
   <tr><td>Chân ngắn (−)</td><td class="pin"><span class="tag tg">GND</span></td></tr>
@@ -453,14 +453,14 @@
     <text x="788" y="188" font-size="11">nâu</text>
     <use href="#gnd2" x="780" y="196"/>
 
-    <!-- Active buzzer module -->
+    <!-- Passive buzzer KY-006 -->
     <line x1="540" y1="250" x2="640" y2="250" stroke="#2e7d32" stroke-width="3"/>
     <rect x="640" y="228" width="140" height="56" rx="8" fill="#fff" stroke="#555" stroke-width="2"/>
-    <text x="710" y="256" text-anchor="middle" font-weight="700" font-size="14">Còi chủ động</text>
-    <text x="710" y="272" text-anchor="middle" font-size="10" fill="#5b6475">(module 3 chân)</text>
-    <text x="646" y="245" font-size="10">I/O</text>
-    <text x="774" y="245" text-anchor="end" font-size="10">VCC</text>
-    <text x="756" y="280" text-anchor="end" font-size="10">GND</text>
+    <text x="710" y="256" text-anchor="middle" font-weight="700" font-size="14">Còi thụ động</text>
+    <text x="710" y="272" text-anchor="middle" font-size="10" fill="#5b6475">(KY-006)</text>
+    <text x="646" y="245" font-size="10">S</text>
+    <text x="774" y="245" text-anchor="end" font-size="10">+</text>
+    <text x="756" y="280" text-anchor="end" font-size="10">−</text>
     <line x1="780" y1="241" x2="796" y2="241" stroke="#e67e00" stroke-width="3"/>
     <rect x="796" y="229" width="52" height="24" rx="5" fill="#e67e00"/>
     <text x="822" y="246" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">3V3</text>
@@ -489,7 +489,7 @@
 <div class="box note">
   <strong>Về code</strong>
   Không cần sửa code: servo cửa thoát hiểm đã được gán sẵn ở GPIO5. Code vẫn phát xung cho servo van nước (GPIO4) và servo cửa sổ (GPIO6), nhưng không có gì cắm vào nên không ảnh hưởng.
-  Còi chủ động cần đặt <code>kPassiveBuzzer = false</code> trong <code>actuator-node/include/config.h</code>. Khi báo cháy, còi kêu ngắt quãng (700 ms kêu, 500 ms tắt) cùng nhịp với LED.
+  Còi thụ động KY-006 dùng <code>kPassiveBuzzer = true</code> (mặc định) trong <code>actuator-node/include/config.h</code>, tần số <code>kBuzzerHz = 2000</code>. Khi báo cháy, còi kêu ngắt quãng (700 ms kêu, 500 ms tắt) cùng nhịp với LED.
 </div>
 <div class="box note">
   <strong>ALARM và RESET là gì?</strong>
@@ -518,7 +518,7 @@
 <table>
   <tr><th>Làm gì</th><th>Kết quả đúng</th></tr>
   <tr><td>Cấp điện, mở Serial</td><td>Mỗi 2 giây có một dòng <code>T=... C | MQ2=OK | ... | ALARM=OFF</code>. LED nhấp nháy khoảng 60 giây đầu (MQ2 đang làm nóng)</td></tr>
-  <tr><td>Thổi máy sấy tóc vào DHT11 tới trên 45°C</td><td><code>ALARM=ON</code>, LED sáng liên tục, còi kêu. Nguội dưới 40°C thì tắt</td></tr>
+  <tr><td>Thổi máy sấy tóc vào DHT11 tới trên 40°C</td><td><code>ALARM=ON</code>, LED sáng liên tục, còi kêu. Nguội dưới 39°C thì tắt</td></tr>
   <tr><td>Xì gas bật lửa gần MQ2 (<strong>không đánh lửa</strong>)</td><td>DO-LED trên module sáng, trong vòng 2 giây Serial in <code>MQ2=GAS</code> và <code>ALARM=ON</code></td></tr>
 </table>
 <p>Nhiệt khó đạt ngưỡng thì tạm hạ <code>TEMP_ON_C</code> trong <code>sensor-node/include/config.h</code>. Gas khó báo thì vặn lại biến trở trên module MQ2.</p>
