@@ -21,7 +21,8 @@ constexpr bool kSprinklerActiveHigh = true;
 // SG90 valve in the model. false = relay/pump driver on kSprinkler instead.
 constexpr bool kSprinklerUsesServo = true;
 constexpr bool kBatterySelectActiveHigh = true;
-constexpr bool kPassiveBuzzer = true;
+// false = coi chu dong (module 3 chan, HIGH = keu). true = piezo thu dong, phat xung 1400 Hz.
+constexpr bool kPassiveBuzzer = false;
 constexpr uint32_t kInputPeriodMs = 10;
 constexpr uint32_t kControlPeriodMs = 20;
 constexpr uint32_t kCommunicationPeriodMs = 10;
