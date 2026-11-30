@@ -21,8 +21,8 @@ constexpr bool kSprinklerActiveHigh = true;
 // SG90 valve in the model. false = relay/pump driver on kSprinkler instead.
 constexpr bool kSprinklerUsesServo = true;
 constexpr bool kBatterySelectActiveHigh = true;
-// false = coi chu dong (module 3 chan, HIGH = keu). true = piezo thu dong, phat xung 1400 Hz.
-constexpr bool kPassiveBuzzer = false;
+// true = coi thu dong KY-006 (chan S), phat xung PWM kBuzzerHz. false = coi chu dong, HIGH = keu.
+constexpr bool kPassiveBuzzer = true;
 constexpr uint32_t kInputPeriodMs = 10;
 constexpr uint32_t kControlPeriodMs = 20;
 constexpr uint32_t kCommunicationPeriodMs = 10;
@@ -30,7 +30,7 @@ constexpr uint32_t kDebounceMs = 40;
 constexpr uint32_t kWarningPeriodMs = 1200;
 constexpr uint32_t kWarningOnMs = 700;
 constexpr uint32_t kHeartbeatMs = 5000;
-constexpr uint32_t kBuzzerHz = 1400;
+constexpr uint32_t kBuzzerHz = 2000;  // KY-006 keu to nhat quanh 2-2.5 kHz.
 constexpr uint32_t kServoHz = 50;
 constexpr uint8_t kServoResolution = 14;
 // Conservative initial travel, roughly 90 degrees. Calibrate each SG90/linkage.

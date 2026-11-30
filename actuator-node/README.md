@@ -63,7 +63,7 @@ Mặc định **ESP32-C3-DevKitM-1**, Serial UART0 qua USB-UART. Nếu C3 SuperM
 | SG90 van nước / relay tùy chọn | 4 | PWM; chế độ relay mặc định kích HIGH |
 | SG90 cửa thoát hiểm | 5 | PWM |
 | SG90 cửa sổ | 6 | PWM |
-| Buzzer | 7 | Còi chủ động (mặc định, HIGH = kêu; VCC 3V3, GND); piezo thụ động 1400 Hz: `kPassiveBuzzer = true` |
+| Buzzer | 7 | Còi thụ động KY-006 (mặc định): chân S → GPIO7, chân giữa (+) → 3V3, chân − → GND; PWM 2 kHz (`kBuzzerHz`). Còi chủ động: `kPassiveBuzzer = false` |
 | LED cảnh báo | 10 | Qua điện trở 220–330 Ω, xuống GND |
 | Chọn pin / LED pin / LED van | -1 | Tùy chọn, chưa bố trí GPIO |
 
@@ -73,7 +73,7 @@ SG90: đỏ → nguồn 5 V riêng đủ dòng khi cả ba servo chạy, nâu/đ
 
 `kDoorServo`, `kWindowServo`, `kSprinklerServo` có dạng `{pin, channel, closedUs, openUs, stepUs}`. Mặc định đóng 1000 µs, mở 2000 µs, bước 50 µs/20 ms (~400 ms/hành trình). Hiệu chỉnh theo SG90/cơ khí; không đảm bảo góc 0°/90°. Đảo closedUs/openUs nếu lắp ngược. Thử không tải trước để tránh ép vào chặn cơ khí. Boot gửi ngay vị trí đóng; ramp áp dụng cho chuyển động sau đó. Tiếp tục PWM để giữ vị trí.
 
-LEDC 50 Hz/14 bit: servo channel 0/1 dùng timer 0, channel 2 dùng timer 1; buzzer channel 4 dùng timer 2 để không đổi tần số servo (chỉ khi `kPassiveBuzzer = true`; còi chủ động dùng digitalWrite). Không cần ESP32Servo.
+LEDC 50 Hz/14 bit: servo channel 0/1 dùng timer 0, channel 2 dùng timer 1; buzzer channel 4 dùng timer 2 để không đổi tần số servo (mặc định `kPassiveBuzzer = true`; còi chủ động thì dùng digitalWrite). Không cần ESP32Servo.
 
 Chuyển pin cần **power mux/UPS tự chuyển nguồn** cho cả MCU và tải. `kBatterySelect = -1` mặc định chỉ ghi nhận yêu cầu dùng pin; nếu mạch có chân điều khiển, bố trí lại GPIO và cấu hình cực tính. Firmware không thay thế mạch chuyển nguồn và chưa xác nhận pin thực sự cấp điện. Tín hiệu mất điện phải cách ly/đổi mức về 3.3 V, không nối điện lưới vào GPIO.
 
