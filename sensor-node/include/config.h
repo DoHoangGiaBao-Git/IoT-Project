@@ -4,7 +4,11 @@
 
 namespace Config {
 // ESP32-C3-DevKitM-1. Tranh GPIO2/8/9 (strapping), 12-17 (flash), 18/19 (USB), 20/21 (UART0).
-constexpr int MQ2_PIN = 0;         // ADC1_CH0. AO cua MQ2 la 5 V: BAT BUOC chia ap xuong <= 2.5 V.
+// true: doc chan DO cua module MQ2 (LOW = co gas, nguong chinh bang bien tro tren module).
+// false: doc chan AO qua ADC, nguong SMOKE_ON/SMOKE_OFF ben duoi.
+constexpr bool MQ2_DIGITAL = true;
+// DO/AO cua MQ2 cap 5 V deu co the ra ~5 V: BAT BUOC ha ap truoc khi vao GPIO (xem README).
+constexpr int MQ2_PIN = 0;
 constexpr int POWER_FAIL_PIN = 3;  // LOW = mat dien luoi; INPUT_PULLUP.
 constexpr int DHT_PIN = 4;
 constexpr int BUZZER_PIN = 7;      // Buzzer chu dong, HIGH = keu.
@@ -23,7 +27,8 @@ constexpr uint32_t DEBOUNCE_MS = 200;      // Loc nhieu chan mat dien.
 // DHT11 chi do toi 50 C nen nguong phai thap hon 50.
 constexpr float TEMP_ON_C = 45.0f;
 constexpr float TEMP_OFF_C = 40.0f;
-constexpr uint16_t SMOKE_ON = 2000;   // ADC raw 0..4095, KHONG phai ppm.
+// Chi dung khi MQ2_DIGITAL = false. ADC raw 0..4095, KHONG phai ppm.
+constexpr uint16_t SMOKE_ON = 2000;
 constexpr uint16_t SMOKE_OFF = 1700;
 
 // ESP-NOW toi central node.
@@ -41,7 +46,8 @@ constexpr bool validPins(unsigned i = 0, unsigned j = 0) {
         : ((PINS[i] < 0 || PINS[i] != PINS[j]) && validPins(i, j + 1));
 }
 static_assert(validPins(), "GPIO khong hop le tren ESP32-C3, bi dat trung, hoac la chan strapping");
-static_assert(MQ2_PIN >= 0 && MQ2_PIN <= 4, "MQ2 phai dung ADC1 (GPIO0-4); ADC2 khong dung duoc khi bat Wi-Fi");
+static_assert(MQ2_DIGITAL || (MQ2_PIN >= 0 && MQ2_PIN <= 4),
+              "MQ2 analog phai dung ADC1 (GPIO0-4); ADC2 khong dung duoc khi bat Wi-Fi");
 static_assert(TEMP_OFF_C < TEMP_ON_C && TEMP_ON_C < 50.0f, "Nguong nhiet sai hoac vuot tam do DHT11");
 static_assert(SMOKE_OFF < SMOKE_ON, "Smoke hysteresis invalid");
 static_assert(SAMPLE_MS >= 2000 && STALE_MS > SAMPLE_MS, "Timing invalid");

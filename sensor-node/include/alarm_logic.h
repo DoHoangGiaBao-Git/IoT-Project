@@ -20,7 +20,10 @@ inline AlarmState evaluateAlarm(const SensorReading& reading, AlarmState previou
         if (reading.temperatureC >= Config::TEMP_ON_C) previous.highTemperature = true;
         else if (reading.temperatureC <= Config::TEMP_OFF_C) previous.highTemperature = false;
     }
-    if (reading.smokeReady) {
+    if (reading.smokeReady && Config::MQ2_DIGITAL) {
+        // Che do digital: smokeRaw = 1 khi DO keo LOW (module da so sanh voi nguong bien tro).
+        previous.smokeDetected = reading.smokeRaw != 0;
+    } else if (reading.smokeReady) {
         if (reading.smokeRaw >= Config::SMOKE_ON) previous.smokeDetected = true;
         else if (reading.smokeRaw <= Config::SMOKE_OFF) previous.smokeDetected = false;
     }

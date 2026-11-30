@@ -41,7 +41,10 @@ static void sensorTask(void*) {
         SensorReading reading{};
         reading.temperatureC = dht.readTemperature();
         reading.temperatureValid = isfinite(reading.temperatureC);
-        reading.smokeRaw = analogRead(Config::MQ2_PIN);
+        if (Config::MQ2_DIGITAL)
+            reading.smokeRaw = digitalRead(Config::MQ2_PIN) == LOW ? 1 : 0;  // DO: LOW = co gas.
+        else
+            reading.smokeRaw = analogRead(Config::MQ2_PIN);
         reading.uptimeMs = millis();
         reading.smokeReady = (reading.uptimeMs - startedAt >= Config::MQ2_WARMUP_MS);
         // Queue 1 phan tu: luon giu mau moi nhat, khong tich tu mau cu.
@@ -83,8 +86,11 @@ static void alarmTask(void*) {
         writeOptional(Config::BATTERY_SELECT_PIN, powerFailed);
 
         if (send) {
-            Serial.printf("T=%.1f C | MQ2=%u | DHT=%s | MQ2=%s | POWER=%s | ALARM=%s\n",
-                          last.temperatureC, static_cast<unsigned>(last.smokeRaw),
+            char smoke[8];
+            if (Config::MQ2_DIGITAL) snprintf(smoke, sizeof(smoke), "%s", last.smokeRaw ? "GAS" : "OK");
+            else snprintf(smoke, sizeof(smoke), "%u", static_cast<unsigned>(last.smokeRaw));
+            Serial.printf("T=%.1f C | MQ2=%s | DHT=%s | MQ2=%s | POWER=%s | ALARM=%s\n",
+                          last.temperatureC, smoke,
                           last.temperatureValid ? "OK" : "ERROR",
                           last.smokeReady ? "READY" : "WARMUP",
                           powerFailed ? "BATTERY" : "MAINS",
@@ -125,9 +131,12 @@ void setup() {
         pinMode(Config::BATTERY_SELECT_PIN, OUTPUT);
     }
     pinMode(Config::POWER_FAIL_PIN, INPUT_PULLUP);
+    // Module MQ2 da co dien tro keo len tren DO, khong bat pull-up noi.
     pinMode(Config::MQ2_PIN, INPUT);
-    analogReadResolution(12);
-    analogSetPinAttenuation(Config::MQ2_PIN, ADC_11db);
+    if (!Config::MQ2_DIGITAL) {
+        analogReadResolution(12);
+        analogSetPinAttenuation(Config::MQ2_PIN, ADC_11db);
+    }
     dht.begin();
 
     readingsQueue = xQueueCreate(1, sizeof(SensorReading));
