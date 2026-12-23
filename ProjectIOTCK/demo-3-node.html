@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn đấu dây và demo — 3 node (Sensor, Actuator, Central)</title>
+<style>
+  :root {
+    --ink: #1d2433; --muted: #5b6475; --line: #d9dde5; --bg: #ffffff; --soft: #f5f7fa;
+    --v5: #d32f2f; --v33: #e67e00; --gnd: #2b2b2b; --sig: #2e7d32; --sig2: #1565c0; --sig3: #7b1fa2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 12px; border-top: 2px solid var(--line); }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  p.lead { color: var(--muted); margin: 0 0 20px; }
+  nav { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; }
+  nav ol { margin: 4px 0; padding-left: 20px; }
+  a { color: var(--sig2); }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 15px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  td.pin { font-weight: 700; white-space: nowrap; }
+  .tag { display: inline-block; padding: 0 7px; border-radius: 5px; font-weight: 700; font-size: 13px; color: #fff; }
+  .t5 { background: var(--v5); } .t33 { background: var(--v33); } .tg { background: var(--gnd); }
+  .box { border-radius: 10px; padding: 12px 16px; margin: 14px 0; border: 1px solid; }
+  .warn { background: #fff4f2; border-color: #f2b8ae; }
+  .note { background: #f2f7ff; border-color: #b9d1f5; }
+  .ok { background: #f1f9f1; border-color: #b6dcb6; }
+  .box strong:first-child { display: block; margin-bottom: 2px; }
+  figure { margin: 14px 0 6px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; }
+  figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+  .legend span::before { content: ""; display: inline-block; width: 22px; height: 4px; margin-right: 6px; vertical-align: middle; border-radius: 2px; background: var(--c); }
+  ul.check { list-style: none; padding-left: 0; }
+  ul.check li { padding-left: 28px; position: relative; margin: 4px 0; }
+  ul.check li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 15px; height: 15px; border: 2px solid var(--muted); border-radius: 3px; }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+  @media (max-width: 760px) { td.pin { white-space: normal; } main { padding: 20px 12px 48px; } }
+  @media print {
+    body { font-size: 12.5px; } main { padding: 0; max-width: none; }
+    h2 { break-before: page; } figure, table, .box { break-inside: avoid; }
+    nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Hướng dẫn đấu dây và demo toàn hệ thống — 3 node</h1>
+<p class="lead">Sensor node, Actuator node và Central node chạy cùng lúc: Sensor phát hiện cháy → gửi qua ESP-NOW → Central đẩy dữ liệu lên ThingsBoard và ra lệnh → Actuator mở cửa thoát hiểm, bật còi, LED. Linh kiện giữ nguyên như cũ; sơ đồ chân lấy đúng theo code hiện tại của 3 nhánh.</p>
+
+<nav>
+  <strong>Nội dung</strong>
+  <ol>
+    <li><a href="#tong-quan">Tổng quan hệ thống khi demo</a></li>
+    <li><a href="#bang-chan">Bảng chân tổng hợp 3 node</a></li>
+    <li><a href="#nguon">Nguồn điện</a></li>
+    <li><a href="#sensor">Sensor node</a></li>
+    <li><a href="#actuator">Actuator node</a></li>
+    <li><a href="#central">Central node</a></li>
+    <li><a href="#cau-hinh">Cấu hình để 3 node nói chuyện được với nhau</a></li>
+    <li><a href="#kiem-tra">Kiểm tra trước khi cấp điện</a></li>
+    <li><a href="#kich-ban">Kịch bản demo</a></li>
+    <li><a href="#loi">Lỗi hay gặp</a></li>
+  </ol>
+</nav>
+
+<div class="legend">
+  <span style="--c: var(--v5)">5V (từ buck)</span>
+  <span style="--c: var(--v33)">3V3 (lấy từ ESP32)</span>
+  <span style="--c: var(--gnd)">GND</span>
+  <span style="--c: var(--sig)">Dây tín hiệu</span>
+  <span style="--c: var(--sig2)">Sóng không dây</span>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="tong-quan">1. Tổng quan hệ thống khi demo</h2>
+
+<figure>
+<svg viewBox="0 0 860 330" role="img" aria-label="Sơ đồ tổng quan: sensor node và actuator node nói chuyện với central node qua ESP-NOW, central gửi dữ liệu lên ThingsBoard qua Wi-Fi">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1565c0"/>
+    </marker>
+  </defs>
+  <g font-size="13">
+    <!-- sensor -->
+    <rect x="20" y="40" width="200" height="110" rx="10" fill="#f1f9f1" stroke="#2e7d32" stroke-width="2"/>
+    <text x="120" y="68" text-anchor="middle" font-weight="700" font-size="16">Sensor node</text>
+    <text x="120" y="90" text-anchor="middle">ESP32-C3</text>
+    <text x="120" y="110" text-anchor="middle" font-size="12">DHT11 · MQ2 · còi · LED</text>
+    <text x="120" y="130" text-anchor="middle" font-size="12" fill="#5b6475">nguồn: buck 5V</text>
+    <!-- central -->
+    <rect x="330" y="40" width="200" height="110" rx="10" fill="#e8f1fb" stroke="#1565c0" stroke-width="2"/>
+    <text x="430" y="68" text-anchor="middle" font-weight="700" font-size="16">Central node</text>
+    <text x="430" y="90" text-anchor="middle">ESP32-C3</text>
+    <text x="430" y="110" text-anchor="middle" font-size="12">không cắm linh kiện</text>
+    <text x="430" y="130" text-anchor="middle" font-size="12" fill="#5b6475">nguồn: USB laptop</text>
+    <!-- actuator -->
+    <rect x="640" y="40" width="200" height="110" rx="10" fill="#fff4f2" stroke="#d32f2f" stroke-width="2"/>
+    <text x="740" y="68" text-anchor="middle" font-weight="700" font-size="16">Actuator node</text>
+    <text x="740" y="90" text-anchor="middle">ESP32-C3</text>
+    <text x="740" y="110" text-anchor="middle" font-size="12">servo SG90 · còi · LED</text>
+    <text x="740" y="130" text-anchor="middle" font-size="12" fill="#5b6475">nguồn: buck 5V</text>
+    <!-- links -->
+    <line x1="220" y1="95" x2="326" y2="95" stroke="#1565c0" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ar)"/>
+    <text x="275" y="85" text-anchor="middle" font-size="11" font-weight="700" fill="#1565c0">SensorReport</text>
+    <text x="275" y="116" text-anchor="middle" font-size="10" fill="#5b6475">mỗi 2 s</text>
+    <line x1="530" y1="80" x2="636" y2="80" stroke="#1565c0" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ar)"/>
+    <text x="585" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#1565c0">Command ALARM</text>
+    <line x1="640" y1="112" x2="534" y2="112" stroke="#1565c0" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ar)"/>
+    <text x="585" y="132" text-anchor="middle" font-size="11" font-weight="700" fill="#1565c0">ActuatorStatus</text>
+    <text x="585" y="146" text-anchor="middle" font-size="10" fill="#5b6475">mỗi 5 s</text>
+    <!-- wifi -->
+    <line x1="430" y1="150" x2="430" y2="226" stroke="#1565c0" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#ar)"/>
+    <text x="442" y="192" font-size="11" font-weight="700" fill="#1565c0">Wi-Fi · MQTT (cổng 1883)</text>
+    <rect x="330" y="230" width="200" height="70" rx="10" fill="#f5f7fa" stroke="#9aa3b2" stroke-width="2"/>
+    <text x="430" y="258" text-anchor="middle" font-weight="700" font-size="15">ThingsBoard Cloud</text>
+    <text x="430" y="280" text-anchor="middle" font-size="12">dashboard giám sát</text>
+    <!-- laptop -->
+    <rect x="620" y="230" width="220" height="70" rx="10" fill="#fff" stroke="#9aa3b2" stroke-width="2"/>
+    <text x="730" y="258" text-anchor="middle" font-weight="700" font-size="14">Laptop</text>
+    <text x="730" y="280" text-anchor="middle" font-size="12">Serial Monitor + trình duyệt</text>
+    <path d="M530 140 C 600 170, 640 190, 660 228" fill="none" stroke="#2b2b2b" stroke-width="2"/>
+    <text x="604" y="200" font-size="10" fill="#5b6475">cáp USB</text>
+    <text x="20" y="190" font-size="12" fill="#5b6475">Nét đứt xanh = không dây.</text>
+    <text x="20" y="208" font-size="12" fill="#5b6475">Cả 3 node phải cùng một kênh Wi-Fi</text>
+    <text x="20" y="226" font-size="12" fill="#5b6475">(xem mục 7).</text>
+  </g>
+</svg>
+<figcaption>Hình 1. Luồng dữ liệu khi demo. Central nhận được báo cháy từ Sensor thì gửi lệnh ALARM tới mọi Actuator đã từng báo trạng thái.</figcaption>
+</figure>
+
+<!-- ============================================================ -->
+<h2 id="bang-chan">2. Bảng chân tổng hợp 3 node</h2>
+<table>
+  <tr><th>Chân ESP32</th><th>Sensor node (ESP32-C3)</th><th>Actuator node (ESP32-C3)</th><th>Central node (ESP32-C3)</th></tr>
+  <tr><td class="pin">GPIO0</td><td>MQ2 AO (cắm thẳng, đọc ADC)</td><td>Nút ALARM <em>(tuỳ chọn)</em></td><td rowspan="9">Không cắm gì.<br>Chỉ cắm cáp USB vào laptop để cấp nguồn và xem log.</td></tr>
+  <tr><td class="pin">GPIO1</td><td>—</td><td>Nút RESET <em>(tuỳ chọn)</em></td></tr>
+  <tr><td class="pin">GPIO3</td><td>để trống (mất điện, chưa làm)</td><td>để trống (mất điện, chưa làm)</td></tr>
+  <tr><td class="pin">GPIO4</td><td>DHT11 DATA</td><td>để trống (servo van nước)</td></tr>
+  <tr><td class="pin">GPIO5</td><td>—</td><td>Servo SG90 cửa thoát hiểm (dây cam)</td></tr>
+  <tr><td class="pin">GPIO6</td><td>—</td><td>để trống (servo cửa sổ)</td></tr>
+  <tr><td class="pin">GPIO7</td><td>Còi KY-006 chân S</td><td>Còi KY-006 chân S</td></tr>
+  <tr><td class="pin">GPIO10</td><td>LED đỏ qua 220Ω</td><td>LED đỏ qua 220Ω</td></tr>
+  <tr><td class="pin">3V3 / 5V / GND</td><td>3V3: DHT11, còi · 5V buck: MQ2 · GND chung</td><td>3V3: còi · 5V buck: servo, tụ 1000µF · GND chung</td></tr>
+</table>
+<div class="box note">
+  <strong>Sensor và Actuator không đổi so với lúc thử riêng</strong>
+  Nếu đã cắm xong hai node này theo hướng dẫn trước thì giữ nguyên dây. Phần mới chỉ là Central node (mục 6) và cấu hình ESP-NOW (mục 7).
+</div>
+
+<!-- ============================================================ -->
+<h2 id="nguon">3. Nguồn điện</h2>
+<p><strong>Sensor và Actuator</strong> mỗi node dùng một bộ nguồn riêng giống nhau (adapter 12V → jack DC → buck 5V → breadboard). <strong>Central</strong> chỉ cần cáp USB từ laptop. Với Sensor và Actuator, buck hạ 12V xuống 5V rồi đưa ra hai thanh nguồn dọc mép breadboard. Thiết bị nào cần 5V thì lấy từ hai thanh này.</p>
+
+<figure>
+<svg viewBox="0 0 860 340" role="img" aria-label="Sơ đồ nguồn: ổ điện, adapter 12V, jack DC, buck 5V, thanh nguồn breadboard">
+  <g font-size="14">
+    <!-- wall -->
+    <rect x="20" y="40" width="100" height="70" rx="8" fill="#f5f7fa" stroke="#9aa3b2"/>
+    <text x="70" y="70" text-anchor="middle" font-weight="700">Ổ điện</text>
+    <text x="70" y="90" text-anchor="middle">220V</text>
+    <line x1="120" y1="75" x2="150" y2="75" stroke="#9aa3b2" stroke-width="3"/>
+    <!-- adapter -->
+    <rect x="150" y="40" width="120" height="70" rx="8" fill="#f5f7fa" stroke="#9aa3b2"/>
+    <text x="210" y="70" text-anchor="middle" font-weight="700">Adapter</text>
+    <text x="210" y="90" text-anchor="middle">12V 2A</text>
+    <line x1="270" y1="75" x2="310" y2="75" stroke="#555" stroke-width="5"/>
+    <text x="290" y="128" text-anchor="middle" font-size="11" fill="#5b6475">đầu tròn</text>
+    <line x1="290" y1="80" x2="290" y2="116" stroke="#9aa3b2" stroke-width="1" stroke-dasharray="2 3"/>
+    <!-- jack -->
+    <rect x="310" y="40" width="110" height="70" rx="8" fill="#fff" stroke="#555"/>
+    <text x="350" y="70" text-anchor="middle" font-weight="700">Jack DC</text>
+    <text x="350" y="90" text-anchor="middle">cái</text>
+    <text x="410" y="66" text-anchor="end" font-weight="700" fill="#d32f2f">+</text>
+    <text x="410" y="96" text-anchor="end" font-weight="700">−</text>
+    <!-- jack to buck -->
+    <line x1="420" y1="62" x2="480" y2="62" stroke="#d32f2f" stroke-width="3"/>
+    <line x1="420" y1="92" x2="480" y2="92" stroke="#2b2b2b" stroke-width="3"/>
+    <text x="450" y="55" text-anchor="middle" font-size="11" fill="#d32f2f">dây đỏ</text>
+    <text x="450" y="108" text-anchor="middle" font-size="11">dây đen</text>
+    <!-- buck -->
+    <rect x="480" y="30" width="140" height="90" rx="8" fill="#eef6ee" stroke="#2e7d32"/>
+    <text x="550" y="52" text-anchor="middle" font-weight="700">Buck</text>
+    <text x="550" y="83" text-anchor="middle" font-size="10">QS-1205CME</text>
+    <text x="488" y="66" font-size="11" font-weight="700">IN+</text>
+    <text x="488" y="96" font-size="11" font-weight="700">IN−</text>
+    <text x="612" y="66" text-anchor="end" font-size="11" font-weight="700">OUT−</text>
+    <text x="612" y="96" text-anchor="end" font-size="11" font-weight="700">OUT+</text>
+    <text x="550" y="112" text-anchor="middle" font-size="11" fill="#2e7d32">ra 5V</text>
+    <!-- out wires -->
+    <path d="M620 62 H840 V230" fill="none" stroke="#2b2b2b" stroke-width="3"/>
+    <path d="M620 92 H660 V190" fill="none" stroke="#d32f2f" stroke-width="3"/>
+    <!-- rails -->
+    <line x1="90" y1="190" x2="800" y2="190" stroke="#d32f2f" stroke-width="6"/>
+    <line x1="90" y1="230" x2="840" y2="230" stroke="#2b2b2b" stroke-width="6"/>
+    <circle cx="660" cy="190" r="6" fill="#d32f2f"/>
+    <circle cx="840" cy="230" r="6" fill="#2b2b2b"/>
+    <text x="90" y="180" font-size="12" font-weight="700" fill="#d32f2f">Thanh + của breadboard (5V)</text>
+    <text x="830" y="254" text-anchor="end" font-size="12" font-weight="700">Thanh − của breadboard (GND)</text>
+    <!-- drops: ESP32 -->
+    <path d="M150 190 V222 A8 8 0 0 1 150 238 V280" fill="none" stroke="#d32f2f" stroke-width="3"/>
+    <line x1="210" y1="230" x2="210" y2="280" stroke="#2b2b2b" stroke-width="3"/>
+    <circle cx="150" cy="190" r="5" fill="#d32f2f"/><circle cx="210" cy="230" r="5" fill="#2b2b2b"/>
+    <rect x="110" y="280" width="140" height="44" rx="6" fill="#fff" stroke="#555"/>
+    <text x="180" y="300" text-anchor="middle" font-weight="700" font-size="13">ESP32-C3</text>
+    <text x="180" y="317" text-anchor="middle" font-size="11">chân 5V · chân GND</text>
+    <!-- drops: MQ2 -->
+    <path d="M330 190 V222 A8 8 0 0 1 330 238 V280" fill="none" stroke="#d32f2f" stroke-width="3"/>
+    <line x1="390" y1="230" x2="390" y2="280" stroke="#2b2b2b" stroke-width="3"/>
+    <circle cx="330" cy="190" r="5" fill="#d32f2f"/><circle cx="390" cy="230" r="5" fill="#2b2b2b"/>
+    <rect x="290" y="280" width="140" height="44" rx="6" fill="#fff" stroke="#555"/>
+    <text x="360" y="300" text-anchor="middle" font-weight="700" font-size="13">MQ2</text>
+    <text x="360" y="317" text-anchor="middle" font-size="11">(chỉ sensor node)</text>
+    <!-- drops: SG90 -->
+    <path d="M510 190 V222 A8 8 0 0 1 510 238 V280" fill="none" stroke="#d32f2f" stroke-width="3"/>
+    <line x1="570" y1="230" x2="570" y2="280" stroke="#2b2b2b" stroke-width="3"/>
+    <circle cx="510" cy="190" r="5" fill="#d32f2f"/><circle cx="570" cy="230" r="5" fill="#2b2b2b"/>
+    <rect x="470" y="280" width="140" height="44" rx="6" fill="#fff" stroke="#555"/>
+    <text x="540" y="300" text-anchor="middle" font-weight="700" font-size="13">SG90 đỏ · nâu</text>
+    <text x="540" y="317" text-anchor="middle" font-size="11">(chỉ actuator node)</text>
+    <!-- capacitor -->
+    <line x1="740" y1="190" x2="740" y2="204" stroke="#d32f2f" stroke-width="3"/>
+    <line x1="728" y1="204" x2="752" y2="204" stroke="#555" stroke-width="3"/>
+    <path d="M728 214 Q740 208 752 214" fill="none" stroke="#555" stroke-width="3"/>
+    <line x1="740" y1="212" x2="740" y2="230" stroke="#2b2b2b" stroke-width="3"/>
+    <circle cx="740" cy="190" r="5" fill="#d32f2f"/><circle cx="740" cy="230" r="5" fill="#2b2b2b"/>
+    <text x="760" y="203" font-size="11" fill="#d32f2f">+</text>
+    <text x="760" y="296" text-anchor="middle" font-size="11">Tụ 1000µF (actuator)</text>
+    <text x="760" y="311" text-anchor="middle" font-size="11">chân + lên thanh 5V</text>
+  </g>
+</svg>
+<figcaption>Hình 2. Đường nguồn của Sensor node hoặc Actuator node. Chỗ dây cong là dây đi vắt qua, không nối vào thanh kia. Chấm tròn là điểm có nối.</figcaption>
+</figure>
+
+<h3>Các bước</h3>
+<ol>
+  <li><strong>Rút adapter khỏi ổ điện</strong> trong lúc đấu dây.</li>
+  <li>Jack DC cái: bắt dây đỏ vào vít <strong>+</strong>, dây đen vào vít <strong>−</strong>.</li>
+  <li>Dây đỏ nối <strong>IN+</strong> của buck, dây đen nối <strong>IN−</strong>. Buck có cọc vít thì vặn vít, chỉ có lỗ/pad thì phải hàn.</li>
+  <li><strong>OUT+</strong> của buck nối vào thanh <strong>+</strong> (đỏ) của breadboard, <strong>OUT−</strong> nối vào thanh <strong>−</strong> (xanh/đen).</li>
+  <li>Đo kiểm tra theo <a href="#kiem-tra">mục 8</a> rồi mới nối các thiết bị khác.</li>
+</ol>
+
+<h3>Cấp nguồn cho ESP32-C3: chọn 1 trong 2 chế độ</h3>
+<table>
+  <tr><th></th><th>A. Đang nạp code / xem Serial (cắm laptop)</th><th>B. Chạy độc lập (lắp vào hộp)</th></tr>
+  <tr><td class="pin">ESP32 lấy điện từ</td><td>Cáp USB từ laptop</td><td>Chân <strong>5V</strong> nối thanh + của breadboard (hoặc cáp USB từ cổng USB của buck, nếu buck có)</td></tr>
+  <tr><td class="pin">Dây 5V buck → chân 5V ESP32</td><td><strong>RÚT RA</strong></td><td>Cắm vào</td></tr>
+  <tr><td class="pin">Dây GND buck → GND ESP32</td><td><strong>Giữ nguyên</strong></td><td>Giữ nguyên</td></tr>
+  <tr><td class="pin">MQ2 / SG90</td><td>Vẫn lấy 5V từ buck</td><td>Vẫn lấy 5V từ buck</td></tr>
+</table>
+
+<div class="box warn">
+  <strong>Tuyệt đối tránh</strong>
+  Nối 5V vào chân <strong>3V3</strong> (cháy chip) · Nối thẳng <strong>12V</strong> vào board · Vừa cắm USB laptop vừa nối 5V buck vào chân 5V · Quên nối <strong>GND chung</strong> giữa buck và ESP32 · Lấy nguồn cho servo từ chân 5V của board.
+</div>
+<!-- ============================================================ -->
+<h2 id="sensor">4. Sensor node</h2>
+
+<table>
+  <tr><th>Linh kiện</th><th>Chân linh kiện</th><th>Nối vào</th></tr>
+  <tr><td rowspan="3">DHT11</td><td>VCC (+)</td><td class="pin"><span class="tag t33">3V3</span> của ESP32</td></tr>
+  <tr><td>DATA (OUT)</td><td class="pin">GPIO4</td></tr>
+  <tr><td>GND (−)</td><td class="pin"><span class="tag tg">GND</span></td></tr>
+  <tr><td rowspan="4">MQ2</td><td>VCC</td><td class="pin"><span class="tag t5">5V</span> thanh + breadboard (từ buck)</td></tr>
+  <tr><td>GND</td><td class="pin"><span class="tag tg">GND</span></td></tr>
+  <tr><td>AO</td><td class="pin">GPIO0 (cắm thẳng, đọc ADC 12-bit)</td></tr>
+  <tr><td>DO</td><td>Không dùng</td></tr>
+  <tr><td rowspan="3">Còi thụ động KY-006</td><td>Chân giữa (+)</td><td class="pin"><span class="tag t33">3V3</span> của ESP32 (nhiều module KY-006 để trống chân này, nối vẫn không sao)</td></tr>
+  <tr><td>S (tín hiệu)</td><td class="pin">GPIO7</td></tr>
+  <tr><td>GND</td><td class="pin"><span class="tag tg">GND</span></td></tr>
+  <tr><td rowspan="2">LED đỏ</td><td>Chân dài (+)</td><td class="pin">Điện trở 220Ω, rồi tới GPIO10</td></tr>
+  <tr><td>Chân ngắn (−)</td><td class="pin"><span class="tag tg">GND</span></td></tr>
+  <tr><td>—</td><td>GPIO3</td><td>Để trống (mất điện, chưa làm)</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 860 440" role="img" aria-label="Sơ đồ đấu dây sensor node">
+  <defs>
+    <g id="gnd"><path d="M0 0 V8 M-9 8 H9 M-6 12 H6 M-3 16 H3" fill="none" stroke="#2b2b2b" stroke-width="2.5"/></g>
+  </defs>
+  <g font-size="13">
+    <!-- ESP32 -->
+    <rect x="320" y="30" width="220" height="380" rx="12" fill="#f5f7fa" stroke="#1d2433" stroke-width="2"/>
+    <text x="430" y="58" text-anchor="middle" font-weight="700" font-size="17">ESP32-C3</text>
+    <text x="430" y="76" text-anchor="middle" font-size="12" fill="#5b6475">DevKitM-1</text>
+    <!-- left pins -->
+    <circle cx="320" cy="100" r="5" fill="#d32f2f"/><text x="332" y="104" font-weight="700">5V</text>
+    <circle cx="320" cy="130" r="5" fill="#2b2b2b"/><text x="332" y="134" font-weight="700">GND</text>
+    <circle cx="320" cy="180" r="5" fill="#1d2433"/><text x="332" y="184" font-weight="700">GPIO0</text>
+    <circle cx="320" cy="290" r="5" fill="#e67e00"/><text x="332" y="294" font-weight="700">3V3</text>
+    <circle cx="320" cy="330" r="5" fill="#1d2433"/><text x="332" y="334" font-weight="700">GPIO4</text>
+    <!-- right pins -->
+    <circle cx="540" cy="180" r="5" fill="#1d2433"/><text x="528" y="184" text-anchor="end" font-weight="700">GPIO7</text>
+    <circle cx="540" cy="270" r="5" fill="#1d2433"/><text x="528" y="274" text-anchor="end" font-weight="700">GPIO10</text>
+    <circle cx="540" cy="360" r="5" fill="#9aa3b2"/><text x="528" y="364" text-anchor="end" font-weight="700" fill="#9aa3b2">GPIO3</text>
+
+    <!-- ESP 5V tag + GND -->
+    <line x1="320" y1="100" x2="290" y2="100" stroke="#d32f2f" stroke-width="3"/>
+    <rect x="200" y="88" width="90" height="24" rx="5" fill="#d32f2f"/>
+    <text x="245" y="105" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">5V từ buck*</text>
+    <path d="M320 130 H300 V138" fill="none" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd" x="300" y="138"/>
+
+    <!-- MQ2 -->
+    <rect x="30" y="130" width="170" height="115" rx="8" fill="#fff" stroke="#555" stroke-width="2"/>
+    <text x="115" y="172" text-anchor="middle" font-weight="700" font-size="16">MQ2</text>
+    <text x="115" y="190" text-anchor="middle" font-size="11" fill="#5b6475">(module · chế độ AO)</text>
+    <text x="40" y="238" font-size="11">GND</text>
+    <text x="194" y="184" text-anchor="end" font-size="11" font-weight="700">AO</text>
+    <!-- VCC pin + tag -->
+    <line x1="110" y1="130" x2="110" y2="125" stroke="#d32f2f" stroke-width="3"/>
+    <rect x="70" y="101" width="80" height="24" rx="5" fill="#d32f2f"/>
+    <text x="110" y="118" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">5V từ buck</text>
+    <line x1="60" y1="245" x2="60" y2="257" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd" x="60" y="257"/>
+    <!-- direct AO to GPIO0 -->
+    <line x1="200" y1="180" x2="320" y2="180" stroke="#2e7d32" stroke-width="3"/>
+    <text x="260" y="170" text-anchor="middle" font-size="11" fill="#2e7d32" font-weight="700">chân AO (cắm thẳng)</text>
+
+    <!-- DHT11 -->
+    <rect x="40" y="270" width="150" height="90" rx="8" fill="#fff" stroke="#555" stroke-width="2"/>
+    <text x="90" y="320" text-anchor="middle" font-weight="700" font-size="16">DHT11</text>
+    <text x="184" y="294" text-anchor="end" font-size="11">VCC</text>
+    <text x="184" y="334" text-anchor="end" font-size="11">DATA</text>
+    <text x="115" y="354" text-anchor="middle" font-size="11">GND</text>
+    <line x1="190" y1="290" x2="320" y2="290" stroke="#e67e00" stroke-width="3"/>
+    <line x1="190" y1="330" x2="320" y2="330" stroke="#2e7d32" stroke-width="3"/>
+    <line x1="115" y1="360" x2="115" y2="372" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd" x="115" y="372"/>
+
+    <!-- Buzzer -->
+    <rect x="640" y="140" width="170" height="80" rx="8" fill="#fff" stroke="#555" stroke-width="2"/>
+    <text x="725" y="178" text-anchor="middle" font-weight="700" font-size="15">Còi thụ động</text>
+    <text x="725" y="196" text-anchor="middle" font-size="11" fill="#5b6475">(KY-006)</text>
+    <text x="648" y="174" font-size="11">S</text>
+    <text x="700" y="156" text-anchor="middle" font-size="11">+</text>
+    <text x="760" y="214" text-anchor="middle" font-size="11">−</text>
+    <line x1="540" y1="180" x2="640" y2="180" stroke="#2e7d32" stroke-width="3"/>
+    <line x1="700" y1="140" x2="700" y2="122" stroke="#e67e00" stroke-width="3"/>
+    <rect x="660" y="98" width="80" height="24" rx="5" fill="#e67e00"/>
+    <text x="700" y="115" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">3V3 ESP32</text>
+    <line x1="760" y1="220" x2="760" y2="232" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd" x="760" y="232"/>
+
+    <!-- LED -->
+    <line x1="540" y1="270" x2="570" y2="270" stroke="#2e7d32" stroke-width="3"/>
+    <rect x="570" y="262" width="50" height="16" rx="3" fill="#fff" stroke="#1d2433" stroke-width="2"/>
+    <text x="595" y="255" text-anchor="middle" font-size="11">220Ω</text>
+    <line x1="620" y1="270" x2="650" y2="270" stroke="#2e7d32" stroke-width="3"/>
+    <polygon points="650,256 650,284 678,270" fill="#ffcdd2" stroke="#d32f2f" stroke-width="2"/>
+    <line x1="678" y1="256" x2="678" y2="284" stroke="#d32f2f" stroke-width="3"/>
+    <path d="M686 252 l10 -10 M692 258 l10 -10" stroke="#d32f2f" stroke-width="2"/>
+    <line x1="678" y1="270" x2="720" y2="270" stroke="#2b2b2b" stroke-width="3"/>
+    <line x1="720" y1="270" x2="720" y2="282" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd" x="720" y="282"/>
+    <text x="640" y="318" font-size="11">LED đỏ: chân dài (+) ở phía điện trở</text>
+
+    <!-- GPIO3 -->
+    <line x1="540" y1="360" x2="570" y2="360" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="4 4"/>
+    <text x="578" y="364" font-size="12" fill="#5b6475">để trống (mất điện — chưa làm)</text>
+
+    <text x="40" y="428" font-size="11" fill="#5b6475">* Chân 5V của ESP32 nối 5V buck chỉ ở chế độ B (chạy độc lập). Khi cắm USB laptop thì rút dây này ra. Mọi ký hiệu ⏚ đều nối về thanh GND chung.</text>
+  </g>
+</svg>
+<figcaption>Hình 3. Sensor node. Ký hiệu ⏚ = nối vào thanh GND chung của breadboard. Phần nét đứt trong khung MQ2 là linh kiện có sẵn trên module, không phải lắp.</figcaption>
+</figure>
+
+<div class="box warn">
+  <strong>Lưu ý khi cắm thẳng chân AO của MQ2 vào GPIO0</strong>
+  Code đang đặt <code>MQ2_DIGITAL = false</code> trong <code>sensor-node/include/config.h</code> để đọc giá trị analog (ADC 12-bit, 0–4095) từ chân <strong>AO</strong> vào <strong>GPIO0 (ADC1_CH0)</strong>, chân <strong>DO</strong> để trống.
+  Trong không khí sạch, điện áp AO thường dưới 1.5V. Tuy nhiên vì MQ2 cấp 5V, khi xì gas quá đặc ở cự ly sát thì AO có thể vượt 3.3V — khi thử chỉ nên xì nhẹ/ngắn (hoặc thêm cầu chia <code>10kΩ / 10kΩ</code> nếu vận hành lâu dài).
+</div>
+<div class="box note">
+  <strong>Hiệu chỉnh ngưỡng báo gas của MQ2 (chế độ AO)</strong>
+  Ngưỡng được chỉnh trong code <code>sensor-node/include/config.h</code>: mặc định <code>SMOKE_ON = 2000</code> (bật báo động) và <code>SMOKE_OFF = 1700</code> (tắt báo động). Sau 60 giây làm nóng, mở Serial Monitor (115200) xem giá trị <code>MQ2=&lt;số&gt;</code> ở không khí sạch và khi xì gas để điều chỉnh ngưỡng phù hợp.
+</div>
+<div class="box note">
+  <strong>Lưu ý</strong>
+  DHT11 trần loại 4 chân (không có module) thì thêm điện trở 10kΩ nối giữa DATA và 3V3 · Còi KY-006 là còi thụ động: code phát xung 2 kHz trên GPIO7, nên đo bằng đồng hồ chỉ thấy khoảng 1.6V chứ không phải 3.3V, đó là bình thường · MQ2 cần làm nóng khoảng 60 giây sau khi cấp điện, trong lúc đó LED nhấp nháy là bình thường.
+</div>
+<!-- ============================================================ -->
+<h2 id="actuator">5. Actuator node (1 servo cửa thoát hiểm)</h2>
+
+<table>
+  <tr><th>Linh kiện</th><th>Chân linh kiện</th><th>Nối vào</th></tr>
+  <tr><td rowspan="3">SG90 cửa thoát hiểm</td><td>Dây <strong>cam</strong> (tín hiệu)</td><td class="pin">GPIO5</td></tr>
+  <tr><td>Dây <strong>đỏ</strong> (+)</td><td class="pin"><span class="tag t5">5V</span> thanh + breadboard (từ buck)</td></tr>
+  <tr><td>Dây <strong>nâu</strong> (−)</td><td class="pin"><span class="tag tg">GND</span></td></tr>
+  <tr><td rowspan="3">Còi thụ động KY-006</td><td>Chân giữa (+)</td><td class="pin"><span class="tag t33">3V3</span> của ESP32 (nhiều module KY-006 để trống chân này, nối vẫn không sao)</td></tr>
+  <tr><td>S (tín hiệu)</td><td class="pin">GPIO7</td></tr>
+  <tr><td>GND</td><td class="pin"><span class="tag tg">GND</span></td></tr>
+  <tr><td rowspan="2">LED đỏ</td><td>Chân dài (+)</td><td class="pin">Điện trở 220Ω, rồi tới GPIO10</td></tr>
+  <tr><td>Chân ngắn (−)</td><td class="pin"><span class="tag tg">GND</span></td></tr>
+  <tr><td>Tụ 1000µF</td><td>Chân + / chân − (vạch trắng)</td><td>Thanh <span class="tag t5">5V</span> / thanh <span class="tag tg">GND</span>, đặt gần servo</td></tr>
+  <tr><td>Nút ALARM <em>(tuỳ chọn)</em></td><td>2 chân chéo nhau</td><td class="pin">GPIO0 và <span class="tag tg">GND</span></td></tr>
+  <tr><td>Nút RESET <em>(tuỳ chọn)</em></td><td>2 chân chéo nhau</td><td class="pin">GPIO1 và <span class="tag tg">GND</span></td></tr>
+  <tr><td>—</td><td>GPIO3, GPIO4, GPIO6</td><td>Để trống (mất điện, servo van nước và servo cửa sổ chưa lắp)</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 860 440" role="img" aria-label="Sơ đồ đấu dây actuator node với một servo">
+  <defs>
+    <g id="gnd2"><path d="M0 0 V8 M-9 8 H9 M-6 12 H6 M-3 16 H3" fill="none" stroke="#2b2b2b" stroke-width="2.5"/></g>
+    <g id="btn">
+      <circle cx="0" cy="0" r="4" fill="#fff" stroke="#1d2433" stroke-width="2"/>
+      <circle cx="60" cy="0" r="4" fill="#fff" stroke="#1d2433" stroke-width="2"/>
+      <line x1="0" y1="-14" x2="60" y2="-14" stroke="#1d2433" stroke-width="3"/>
+      <line x1="30" y1="-14" x2="30" y2="-26" stroke="#1d2433" stroke-width="3"/>
+      <line x1="20" y1="-26" x2="40" y2="-26" stroke="#1d2433" stroke-width="3"/>
+    </g>
+  </defs>
+  <g font-size="13">
+    <!-- ESP32 -->
+    <rect x="320" y="30" width="220" height="380" rx="12" fill="#f5f7fa" stroke="#1d2433" stroke-width="2"/>
+    <text x="430" y="58" text-anchor="middle" font-weight="700" font-size="17">ESP32-C3</text>
+    <text x="430" y="76" text-anchor="middle" font-size="12" fill="#5b6475">DevKitM-1</text>
+    <!-- left pins -->
+    <circle cx="320" cy="100" r="5" fill="#d32f2f"/><text x="332" y="104" font-weight="700">5V</text>
+    <circle cx="320" cy="130" r="5" fill="#2b2b2b"/><text x="332" y="134" font-weight="700">GND</text>
+    <circle cx="320" cy="210" r="5" fill="#1d2433"/><text x="332" y="214" font-weight="700">GPIO0</text>
+    <circle cx="320" cy="290" r="5" fill="#1d2433"/><text x="332" y="294" font-weight="700">GPIO1</text>
+    <circle cx="320" cy="370" r="5" fill="#9aa3b2"/><text x="332" y="374" font-weight="700" fill="#9aa3b2">GPIO3</text>
+    <!-- right pins -->
+    <circle cx="540" cy="120" r="5" fill="#1d2433"/><text x="528" y="124" text-anchor="end" font-weight="700">GPIO5</text>
+    <circle cx="540" cy="250" r="5" fill="#1d2433"/><text x="528" y="254" text-anchor="end" font-weight="700">GPIO7</text>
+    <circle cx="540" cy="330" r="5" fill="#1d2433"/><text x="528" y="334" text-anchor="end" font-weight="700">GPIO10</text>
+    <text x="528" y="392" text-anchor="end" font-size="11" fill="#9aa3b2">GPIO4, GPIO6: để trống</text>
+
+    <!-- ESP 5V tag + GND -->
+    <line x1="320" y1="100" x2="290" y2="100" stroke="#d32f2f" stroke-width="3"/>
+    <rect x="200" y="88" width="90" height="24" rx="5" fill="#d32f2f"/>
+    <text x="245" y="105" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">5V từ buck*</text>
+    <path d="M320 130 H300 V138" fill="none" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd2" x="300" y="138"/>
+
+    <!-- ALARM button -->
+    <use href="#btn" x="170" y="210"/>
+    <line x1="230" y1="210" x2="320" y2="210" stroke="#2e7d32" stroke-width="3"/>
+    <path d="M170 210 H130 V222" fill="none" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd2" x="130" y="222"/>
+    <text x="200" y="168" text-anchor="middle" font-weight="700">Nút ALARM</text>
+    <text x="200" y="244" text-anchor="middle" font-size="11" fill="#5b6475">(tuỳ chọn)</text>
+
+    <!-- RESET button -->
+    <use href="#btn" x="170" y="290"/>
+    <line x1="230" y1="290" x2="320" y2="290" stroke="#2e7d32" stroke-width="3"/>
+    <path d="M170 290 H130 V302" fill="none" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd2" x="130" y="302"/>
+    <text x="200" y="324" text-anchor="middle" font-weight="700">Nút RESET</text>
+    <text x="200" y="340" text-anchor="middle" font-size="11" fill="#5b6475">(tuỳ chọn)</text>
+
+    <!-- GPIO3 -->
+    <line x1="320" y1="370" x2="290" y2="370" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="4 4"/>
+    <text x="284" y="374" text-anchor="end" font-size="12" fill="#5b6475">để trống (mất điện)</text>
+
+    <!-- Servo -->
+    <rect x="640" y="70" width="180" height="100" rx="8" fill="#e8f1fb" stroke="#1565c0" stroke-width="2"/>
+    <text x="730" y="108" text-anchor="middle" font-weight="700" font-size="16">SG90</text>
+    <text x="730" y="128" text-anchor="middle" font-size="12">Cửa thoát hiểm</text>
+    <line x1="540" y1="120" x2="640" y2="120" stroke="#ef8f00" stroke-width="4"/>
+    <text x="590" y="112" text-anchor="middle" font-size="11">dây cam</text>
+    <line x1="690" y1="170" x2="690" y2="196" stroke="#d32f2f" stroke-width="4"/>
+    <text x="684" y="188" text-anchor="end" font-size="11">đỏ</text>
+    <rect x="645" y="196" width="90" height="24" rx="5" fill="#d32f2f"/>
+    <text x="690" y="213" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">5V từ buck</text>
+    <line x1="780" y1="170" x2="780" y2="196" stroke="#6d4c41" stroke-width="4"/>
+    <text x="788" y="188" font-size="11">nâu</text>
+    <use href="#gnd2" x="780" y="196"/>
+
+    <!-- Passive buzzer KY-006 -->
+    <line x1="540" y1="250" x2="640" y2="250" stroke="#2e7d32" stroke-width="3"/>
+    <rect x="640" y="228" width="140" height="56" rx="8" fill="#fff" stroke="#555" stroke-width="2"/>
+    <text x="710" y="256" text-anchor="middle" font-weight="700" font-size="14">Còi thụ động</text>
+    <text x="710" y="272" text-anchor="middle" font-size="10" fill="#5b6475">(KY-006)</text>
+    <text x="646" y="245" font-size="10">S</text>
+    <text x="774" y="245" text-anchor="end" font-size="10">+</text>
+    <text x="756" y="280" text-anchor="end" font-size="10">−</text>
+    <line x1="780" y1="241" x2="796" y2="241" stroke="#e67e00" stroke-width="3"/>
+    <rect x="796" y="229" width="52" height="24" rx="5" fill="#e67e00"/>
+    <text x="822" y="246" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">3V3</text>
+    <line x1="764" y1="284" x2="764" y2="296" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd2" x="764" y="296"/>
+
+    <!-- LED -->
+    <line x1="540" y1="330" x2="570" y2="330" stroke="#2e7d32" stroke-width="3"/>
+    <rect x="570" y="322" width="50" height="16" rx="3" fill="#fff" stroke="#1d2433" stroke-width="2"/>
+    <text x="595" y="315" text-anchor="middle" font-size="11">220Ω</text>
+    <line x1="620" y1="330" x2="650" y2="330" stroke="#2e7d32" stroke-width="3"/>
+    <polygon points="650,316 650,344 678,330" fill="#ffcdd2" stroke="#d32f2f" stroke-width="2"/>
+    <line x1="678" y1="316" x2="678" y2="344" stroke="#d32f2f" stroke-width="3"/>
+    <path d="M686 312 l10 -10 M692 318 l10 -10" stroke="#d32f2f" stroke-width="2"/>
+    <line x1="678" y1="330" x2="720" y2="330" stroke="#2b2b2b" stroke-width="3"/>
+    <line x1="720" y1="330" x2="720" y2="342" stroke="#2b2b2b" stroke-width="3"/>
+    <use href="#gnd2" x="720" y="342"/>
+    <text x="650" y="378" font-size="11">LED đỏ: chân dài (+) ở phía điện trở</text>
+
+    <text x="40" y="428" font-size="11" fill="#5b6475">* Chân 5V của ESP32 nối 5V buck chỉ ở chế độ B (chạy độc lập). Servo luôn lấy 5V từ buck, KHÔNG lấy từ board. Mọi ⏚ nối về thanh GND chung.</text>
+  </g>
+</svg>
+<figcaption>Hình 4. Actuator node với 1 servo SG90. Đặt tụ 1000µF giữa thanh 5V và GND ngay gần servo (xem Hình 2).</figcaption>
+</figure>
+
+<div class="box note">
+  <strong>Về code</strong>
+  Không cần sửa code: servo cửa thoát hiểm đã được gán sẵn ở GPIO5. Code vẫn phát xung cho servo van nước (GPIO4) và servo cửa sổ (GPIO6), nhưng không có gì cắm vào nên không ảnh hưởng.
+  Còi thụ động KY-006 dùng <code>kPassiveBuzzer = true</code> (mặc định) trong <code>actuator-node/include/config.h</code>, tần số <code>kBuzzerHz = 2000</code>. Khi báo cháy, còi kêu ngắt quãng (700 ms kêu, 500 ms tắt) cùng nhịp với LED.
+</div>
+<div class="box note">
+  <strong>ALARM và RESET là gì?</strong>
+  Hai nút bấm tay. <strong>ALARM</strong> giống nút báo cháy trên tường: bấm là mở cửa thoát hiểm, bật còi và LED, rồi giữ nguyên trạng thái đó. <strong>RESET</strong> dùng sau khi hết sự cố: đóng cửa, tắt còi và LED. Không lắp nút vẫn được, chỉ cần gõ <code>ALARM</code> / <code>RESET</code> trong Serial Monitor. Khi chạy cả hệ thống, Central gửi lệnh ALARM qua ESP-NOW; RESET vẫn làm tại chỗ bằng nút hoặc Serial.
+</div>
+<!-- ============================================================ -->
+<h2 id="central">6. Central node</h2>
+<p>Central không cắm cảm biến hay cơ cấu chấp hành nào. Nó chỉ làm cổng nối: nhận gói ESP-NOW từ Sensor và Actuator, đẩy lên ThingsBoard qua Wi-Fi, và gửi lệnh ALARM cho Actuator khi Sensor báo cháy.</p>
+<table>
+  <tr><th>Việc</th><th>Cách làm</th></tr>
+  <tr><td class="pin">Nguồn</td><td>Cáp USB từ <strong>laptop</strong>. Không cần buck, không cần breadboard.</td></tr>
+  <tr><td class="pin">Chân GPIO</td><td>Không dùng chân nào.</td></tr>
+  <tr><td class="pin">Wi-Fi</td><td>Sửa <code>kWifiSsid</code> / <code>kWifiPassword</code> trong <code>central-node/src/main.cpp</code> cho đúng mạng ở chỗ demo. Chỉ nhận Wi-Fi <strong>2.4 GHz</strong>.</td></tr>
+  <tr><td class="pin">Board</td><td><code>central-node/platformio.ini</code> dùng <code>board = esp32-c3-devkitm-1</code> (env <code>central_c3</code>, ESP32-C3).</td></tr>
+</table>
+<div class="box warn">
+  <strong>Central cần thư mục <code>common/</code> mới build được</strong>
+  Code Central include <code>fire_protocol.h</code> từ <code>../common</code>, nhưng nhánh <code>central_node</code> chưa có thư mục này. Build từ nhánh đã merge cả 3 node (ví dụ <code>main</code>), hoặc lấy tạm file từ nhánh sensor:
+  <br><code>git checkout central_node</code> rồi <code>git checkout sensor_node -- common</code>.
+</div>
+<div class="box note">
+  <strong>Nên để Central cắm laptop khi demo</strong>
+  Serial Monitor của Central cho thấy từng gói nhận được, ví dụ <code>Sensor 1: temp 41.0 C, smoke 1, flags 0x3D</code> và <code>Actuator 1: flags 0x01</code>. Đây là bằng chứng trực tiếp cho người xem rằng ESP-NOW đang chạy.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="cau-hinh">7. Cấu hình để 3 node nói chuyện được với nhau</h2>
+<p>Sensor và Actuator hiện để <code>CENTRAL_MAC</code> toàn số 0 nên radio đang tắt (Serial in <code>RADIO DISABLED</code>). Làm theo đúng thứ tự dưới đây:</p>
+<ol>
+  <li><strong>Nạp Central trước.</strong> Mở Serial Monitor 115200, bấm nút RESET (EN) trên board. Central in ra:
+    <br><code>Central station MAC: AA:BB:CC:DD:EE:FF, Wi-Fi channel: 6</code>
+    <br>Chép lại <strong>MAC</strong> và <strong>số kênh</strong>.</li>
+  <li><strong>Sửa Sensor</strong> — <code>sensor-node/include/config.h</code>:
+    <br><code>constexpr uint8_t WIFI_CHANNEL = 6;</code> (số kênh vừa đọc)
+    <br><code>constexpr uint8_t CENTRAL_MAC[6] = {0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};</code></li>
+  <li><strong>Sửa Actuator</strong> — <code>actuator-node/include/config.h</code>:
+    <br><code>constexpr uint8_t kWifiChannel = 6;</code>
+    <br><code>constexpr uint8_t kCentralMac[6] = {0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF};</code></li>
+  <li><strong>Nạp lại Sensor và Actuator.</strong> Serial của mỗi node phải in <code>RADIO READY ... channel=6</code> thay cho <code>RADIO DISABLED</code>.</li>
+  <li>Đợi khoảng 5 giây: Actuator gửi gói trạng thái đầu tiên, Central nhớ địa chỉ của nó. Từ lúc này Central mới gửi lệnh cho Actuator được.</li>
+</ol>
+<div class="box warn">
+  <strong>Kênh Wi-Fi phải trùng nhau</strong>
+  Central dùng đúng kênh của router Wi-Fi; Sensor và Actuator dùng kênh ghi cứng trong <code>config.h</code>. Router đổi kênh (nhiều router tự chọn kênh khi khởi động lại) là mất liên lạc. Khi demo nên dùng <strong>điểm phát Wi-Fi từ điện thoại ở băng 2.4 GHz</strong>: kênh thường cố định, và không phụ thuộc mạng của phòng.
+</div>
+<div class="box note">
+  <strong>Nhiều node cùng loại</strong>
+  Mỗi Sensor cần <code>NODE_ID</code> riêng, mỗi Actuator cần <code>kNodeId</code> riêng (1, 2, 3…). Hai node khác loại trùng số ID với nhau thì không sao.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="kiem-tra">8. Kiểm tra trước khi cấp điện</h2>
+<ul class="check">
+  <li>Đo jack DC (chưa nối buck): que đỏ ở vít +, que đen ở vít −, đồng hồ phải hiện <strong>khoảng +12V</strong>. Ra số âm là ngược cực, đổi dây.</li>
+  <li>Nối buck, đo OUT+ / OUT−: phải ra <strong>khoảng 5V</strong>.</li>
+  <li>Thanh + breadboard là 5V, thanh − là GND. Không cắm nhầm hàng.</li>
+  <li>GND của buck đã nối với GND của ESP32.</li>
+  <li>Không có dây 5V nào cắm vào chân <strong>3V3</strong> của ESP32.</li>
+  <li>Chân <strong>AO của MQ2</strong> đã cắm thẳng vào <strong>GPIO0</strong>, chân DO để trống, code đã bật <code>MQ2_DIGITAL = false</code>.</li>
+  <li>Đang cắm USB laptop thì dây 5V từ buck sang chân 5V của ESP32 đã được rút ra.</li>
+  <li>Tụ 1000µF đúng chiều: chân dài (+) ở thanh 5V, vạch trắng (−) ở thanh GND.</li>
+  <li>Sensor và Actuator đã điền đúng MAC và số kênh của Central (mục 7).</li>
+  <li>Central được cắm USB laptop, Wi-Fi là mạng 2.4 GHz.</li>
+  <li>Lần đầu thử servo thì <strong>chưa lắp cần gạt vào cửa mô hình</strong>, xem góc quay trước.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="kich-ban">9. Kịch bản demo</h2>
+<p>Mở 3 cửa sổ Serial Monitor (115200), mỗi node một cửa sổ, cùng dashboard ThingsBoard trên trình duyệt. Thứ tự bật nguồn: <strong>Central → Actuator → Sensor</strong>.</p>
+<table>
+  <tr><th>Bước</th><th>Làm gì</th><th>Kết quả đúng</th></tr>
+  <tr><td>1</td><td>Bật Central</td><td>Serial Central in MAC, kênh và <code>ESP-NOW ready</code></td></tr>
+  <tr><td>2</td><td>Bật Actuator</td><td>Servo về vị trí đóng. Sau ≤ 5 s, Central in <code>Actuator 1: flags 0x00</code>; ThingsBoard có <code>actuator_1_alarm = false</code></td></tr>
+  <tr><td>3</td><td>Bật Sensor, đợi 60 s cho MQ2 làm nóng</td><td>Mỗi 2 s Central in <code>Sensor 1: temp ...</code>; ThingsBoard có <code>sensor_1_temperatureC</code> cập nhật liên tục</td></tr>
+  <tr><td>4</td><td>Xì gas bật lửa gần MQ2 (<strong>không đánh lửa</strong>), hoặc thổi máy sấy vào DHT11 tới trên 40°C</td><td>Sensor: còi + LED bật ngay tại chỗ.<br>Central in báo cháy.<br>Actuator: servo mở cửa, còi + LED nháy.<br>ThingsBoard: <code>sensor_1_alarm = true</code>, <code>actuator_1_alarm = true</code></td></tr>
+  <tr><td>5</td><td>Bỏ nguồn gas / để nguội dưới 39°C</td><td>Sensor tắt còi, LED. <strong>Actuator vẫn giữ trạng thái báo động</strong>: cửa vẫn mở (thiết kế an toàn, xem bên dưới)</td></tr>
+  <tr><td>6</td><td>Bấm nút RESET trên Actuator, hoặc gõ <code>RESET</code> ở Serial của Actuator</td><td>Servo đóng cửa, còi + LED tắt; ThingsBoard <code>actuator_1_alarm = false</code></td></tr>
+  <tr><td>7 <em>(tuỳ chọn)</em></td><td>Rút nguồn Central rồi lặp lại bước 4</td><td>Sensor vẫn kêu tại chỗ: cảnh báo cục bộ không phụ thuộc mạng. Actuator không mở vì không ai ra lệnh</td></tr>
+</table>
+<div class="box ok">
+  <strong>Vì sao Actuator không tự tắt ở bước 5?</strong>
+  Central hiện chỉ gửi lệnh ALARM, không gửi RESET. Actuator được thiết kế chốt trạng thái báo động cho tới khi có RESET rõ ràng, để cửa thoát hiểm không tự đóng khi cảm biến tạm thời đọc bình thường. Khi demo, nói rõ ý này: đây là tính năng, không phải lỗi.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="loi">10. Lỗi hay gặp</h2>
+<table>
+  <tr><th>Hiện tượng</th><th>Nguyên nhân thường gặp</th><th>Cách sửa</th></tr>
+  <tr><td>Sensor/Actuator in <code>RADIO DISABLED</code></td><td>Chưa điền MAC của Central</td><td>Làm lại mục 7, nạp lại</td></tr>
+  <tr><td>Central không in gì từ Sensor/Actuator</td><td>Sai kênh Wi-Fi, hoặc sai MAC</td><td>So số kênh Central in ra với <code>WIFI_CHANNEL</code> / <code>kWifiChannel</code>; kiểm tra từng byte MAC</td></tr>
+  <tr><td>Central in <code>Wi-Fi connection failed</code></td><td>Sai tên/mật khẩu Wi-Fi, hoặc mạng 5 GHz</td><td>Dùng điểm phát 2.4 GHz, sửa <code>kWifiSsid</code>/<code>kWifiPassword</code></td></tr>
+  <tr><td>Central nhận Sensor nhưng Actuator không mở cửa</td><td>Actuator chưa gửi trạng thái nào nên Central chưa biết địa chỉ</td><td>Bật Actuator trước, đợi Central in <code>Actuator 1: ...</code> rồi mới thử báo cháy</td></tr>
+  <tr><td>Central in <code>ThingsBoard publish failed</code></td><td>Mất Internet hoặc sai token thiết bị</td><td>Kiểm tra mạng có ra Internet; token trong <code>main.cpp</code> phải là access token của thiết bị Central Gateway trên ThingsBoard</td></tr>
+  <tr><td>Hoạt động lúc đầu rồi mất liên lạc</td><td>Router đổi kênh</td><td>Đọc lại kênh ở Serial Central, sửa và nạp lại 2 node; nên dùng điểm phát điện thoại</td></tr>
+  <tr><td>Servo giật, board Actuator tự khởi động lại</td><td>Thiếu GND chung, servo lấy điện từ board, hoặc thiếu tụ</td><td>Servo lấy 5V từ buck, nối GND buck với GND ESP32, lắp tụ 1000µF</td></tr>
+  <tr><td>Còi im khi báo động</td><td>Cắm nhầm chân S/−, hoặc chưa nối GND</td><td>Chân S vào GPIO7, chân − vào GND</td></tr>
+</table>
+
+
+</main>
+</body>
+</html>
