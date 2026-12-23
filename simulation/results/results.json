@@ -1,0 +1,185 @@
+{
+  "params": {
+    "sample_s": 2.0,
+    "temp_on": 40.0,
+    "temp_off": 39.0,
+    "central_poll_ms": 10.0,
+    "act_comm_ms": 10.0,
+    "act_control_ms": 20.0,
+    "dht_resolution": 0.1,
+    "dht_bias_max": 1.0,
+    "dht_fail_p": 0.02,
+    "espnow_hop_median_ms": 3.0,
+    "espnow_hop_sigma": 0.5,
+    "espnow_loss": 0.05,
+    "retry_ms": 20.0,
+    "retries": 3,
+    "wifi_hop_median_ms": 6.0,
+    "internet_oneway_median_ms": 120.0,
+    "internet_sigma": 0.35,
+    "cloud_proc_median_ms": 150.0,
+    "cloud_proc_sigma": 0.6,
+    "tcp_rto_ms": 1000.0,
+    "internet_loss": 0.01,
+    "internet_availability": 0.99,
+    "outage_mean_s": 600.0,
+    "mqtt_reconnect_s": 5.0,
+    "ambient_c": 28.0,
+    "flaming_rate": [
+      0.05,
+      0.3
+    ],
+    "flaming_smoke_s": [
+      10.0,
+      40.0
+    ],
+    "smolder_rate": [
+      0.002,
+      0.01
+    ],
+    "smolder_smoke_s": [
+      30.0,
+      180.0
+    ],
+    "horizon_s": 1800.0
+  },
+  "seed": 2026,
+  "chattering": {
+    "sigma": [
+      0.1,
+      0.2,
+      0.3,
+      0.5,
+      0.75,
+      1.0,
+      1.5
+    ],
+    "single": [
+      111.5,
+      179.15,
+      285.15,
+      534.1333333333333,
+      673.1333333333333,
+      768.95,
+      816.15
+    ],
+    "hyst1": [
+      2.35,
+      10.416666666666666,
+      56.18333333333333,
+      240.7,
+      426.01666666666665,
+      541.3833333333333,
+      660.25
+    ],
+    "hyst2": [
+      0.7166666666666667,
+      1.0,
+      1.3,
+      13.733333333333333,
+      94.23333333333333,
+      202.53333333333333,
+      404.9
+    ],
+    "res1_sigma0.3": {
+      "single": 593.6,
+      "hyst1": 593.6,
+      "hyst2": 13.3
+    }
+  },
+  "detection": {
+    "flaming_temp_only": {
+      "median_s": 69.88463841065126,
+      "p90_s": 155.354382612285,
+      "detected_30min": 1.0
+    },
+    "flaming_proposed": {
+      "median_s": 25.981001281276505,
+      "p90_s": 37.99499532723607,
+      "detected_30min": 1.0
+    },
+    "smolder_temp_only": {
+      "median_s": Infinity,
+      "p90_s": Infinity,
+      "detected_30min": 0.4605
+    },
+    "smolder_proposed": {
+      "median_s": 104.71642540811814,
+      "p90_s": 165.84972081321567,
+      "detected_30min": 1.0
+    }
+  },
+  "latency": {
+    "espnow": {
+      "median_ms": 27.87459741288952,
+      "p95_ms": 2027.622449525018,
+      "p99_ms": 2043.8501190147736,
+      "within_1s": 0.90196,
+      "within_5s": 0.99922,
+      "within_10s": 0.99998
+    },
+    "espnow_retry": {
+      "median_ms": 27.82555668802783,
+      "p95_ms": 50.84058074547207,
+      "p99_ms": 63.929550788234664,
+      "within_1s": 1.0,
+      "within_5s": 1.0,
+      "within_10s": 1.0
+    },
+    "cloud": {
+      "median_ms": 444.15998833617164,
+      "p95_ms": 816.3978009170968,
+      "p99_ms": 5032.6339106674595,
+      "within_1s": 0.96456,
+      "within_5s": 0.98998,
+      "within_10s": 0.99012
+    },
+    "cloud_no_outage": {
+      "median_ms": 441.80237623365315,
+      "p95_ms": 762.1842478482206,
+      "p99_ms": 1436.553288092428,
+      "within_1s": 0.97564,
+      "within_5s": 1.0,
+      "within_10s": 1.0
+    }
+  },
+  "robustness": {
+    "loss": [
+      0.0,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5
+    ],
+    "deadline_ms": 1000,
+    "espnow": [
+      1.0,
+      0.90215,
+      0.81,
+      0.6378,
+      0.49355,
+      0.359,
+      0.2539
+    ],
+    "espnow_retry": [
+      1.0,
+      1.0,
+      1.0,
+      0.99685,
+      0.98425,
+      0.9531,
+      0.8818
+    ],
+    "cloud": [
+      0.9845,
+      0.88805,
+      0.79725,
+      0.62765,
+      0.4836,
+      0.35885,
+      0.2482
+    ]
+  }
+}
